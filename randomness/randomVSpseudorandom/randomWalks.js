@@ -1,28 +1,42 @@
 const r = require("raylib");
 
-const WIDTH = 900;
-const HEIGHT = 700;
+const WIDTH = 1200;
+const HEIGHT = 1000;
 
-r.SetTraceLogLevel(r.LOG_NONE);
-r.InitWindow(WIDTH, HEIGHT, "Colorful Random Walks");
-r.SetTargetFPS(60);
+const TOTAL_WALKS = 400;
+const FONT_SIZE = 20;
 
 const centerX = WIDTH / 2;
 const centerY = HEIGHT / 2;
 
+const STATE = {
+  IDLE: "idle",
+  ANIMATING: "animating",
+  COMPLETED: "completed",
+};
+
+let currentState = STATE.IDLE;
+let currentWalk = 0;
+
 const paths = [];
 
-const random = (min, max) => r.GetRandomValue(min, max);
-
 const colors = [
-  { r: 255, g: 50, b: 100, a: 255 },
-  { r: 50, g: 220, b: 255, a: 255 },
-  { r: 180, g: 80, b: 255, a: 255 },
-  { r: 255, g: 220, b: 50, a: 255 },
-  { r: 70, g: 255, b: 130, a: 255 },
-  { r: 255, g: 140, b: 50, a: 255 },
-  { r: 230, g: 230, b: 255, a: 255 },
+  r.RED,
+  r.SKYBLUE,
+  r.PURPLE,
+  r.YELLOW,
+  r.LIME,
+  r.ORANGE,
+  r.RAYWHITE,
+  r.PINK,
+  r.GREEN,
+  r.GOLD,
+  r.MAGENTA,
+  r.VIOLET,
+  r.BLUE,
 ];
+
+const random = (min, max) => r.GetRandomValue(min, max);
 
 const generateWalk = () => {
   let x = centerX;
@@ -31,7 +45,6 @@ const generateWalk = () => {
   let angle = (random(0, 359) * Math.PI) / 180;
 
   const color = colors[random(0, colors.length - 1)];
-
   const steps = random(400, 900);
 
   for (let i = 0; i < steps; i++) {
@@ -55,19 +68,116 @@ const generateWalk = () => {
   }
 };
 
-for (let i = 0; i < 200; i++) {
-  generateWalk();
-}
+const generateAllWalks = () => {
+  for (let i = 0; i < TOTAL_WALKS; i++) {
+    generateWalk();
+  }
 
-while (!r.WindowShouldClose()) {
-  r.BeginDrawing();
-  r.ClearBackground(r.BLACK);
+  currentState = STATE.COMPLETED;
+};
 
+const updateAnimation = () => {
+  if (currentWalk < TOTAL_WALKS) {
+    generateWalk();
+    currentWalk++;
+  }
+
+  if (currentWalk >= TOTAL_WALKS) {
+    currentState = STATE.COMPLETED;
+  }
+};
+
+const resetDrawing = () => {
+  paths.length = 0;
+  currentWalk = 0;
+  currentState = STATE.IDLE;
+};
+
+const startAnimation = () => {
+  resetDrawing();
+  currentState = STATE.ANIMATING;
+};
+
+const handleInput = () => {
+  if (r.IsKeyPressed(r.KEY_A)) {
+    startAnimation();
+  }
+
+  if (r.IsKeyPressed(r.KEY_SPACE)) {
+    resetDrawing();
+    generateAllWalks();
+  }
+
+  if (r.IsKeyPressed(r.KEY_R)) {
+    resetDrawing();
+  }
+};
+
+const drawInstructions = () => {
+  const instructions = [
+    "Press A to animate random walks",
+    "Press SPACE to generate instantly",
+    "Press R to reset",
+  ];
+
+  const spacing = 15;
+
+  const totalHeight =
+    instructions.length * FONT_SIZE + (instructions.length - 1) * spacing;
+
+  const startY = (HEIGHT - totalHeight) / 2;
+
+  instructions.forEach((instruction, index) => {
+    const textWidth = r.MeasureText(instruction, FONT_SIZE);
+
+    r.DrawText(
+      instruction,
+      (WIDTH - textWidth) / 2,
+      startY + index * (FONT_SIZE + spacing),
+      FONT_SIZE,
+      index === 0 ? r.WHITE : r.GRAY,
+    );
+  });
+};
+
+const drawPaths = () => {
   for (const path of paths) {
     r.DrawLine(path.x1, path.y1, path.x2, path.y2, path.color);
   }
+};
+
+const render = () => {
+  r.BeginDrawing();
+  r.ClearBackground(r.BLACK);
+
+  if (currentState === STATE.IDLE) {
+    drawInstructions();
+  }
+
+  drawPaths();
 
   r.EndDrawing();
-}
+};
 
-r.CloseWindow();
+const update = () => {
+  handleInput();
+
+  if (currentState === STATE.ANIMATING) {
+    updateAnimation();
+  }
+};
+
+const main = () => {
+  r.SetTraceLogLevel(r.LOG_NONE);
+  r.InitWindow(WIDTH, HEIGHT, "Colorful Random Walks");
+  r.SetTargetFPS(60);
+
+  while (!r.WindowShouldClose()) {
+    update();
+    render();
+  }
+
+  r.CloseWindow();
+};
+
+main();
